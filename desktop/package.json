@@ -1,0 +1,46 @@
+{
+  "name": "buscatorrent-es",
+  "productName": "BuscaTorrent ES",
+  "version": "1.1.0",
+  "description": "Metabuscador de torrents en español",
+  "main": "main.js",
+  "desktopName": "buscatorrent-es.desktop",
+  "author": "iapetus",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "es.buscatorrent.app",
+    "productName": "BuscaTorrent ES",
+    "files": [
+      "main.js",
+      "icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "../server.py",
+        "to": "app/server.py"
+      },
+      {
+        "from": "../remote.py",
+        "to": "app/remote.py"
+      },
+      {
+        "from": "../index.html",
+        "to": "app/index.html"
+      }
+    ],
+    "linux": {
+      "target": "AppImage",
+      "icon": "icon.png",
+      "category": "Network",
+      "executableName": "buscatorrent-es"
+    }
+  }
+}

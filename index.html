@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BuscaTorrent ES</title>
+<style>
+  :root{--bg:#0f1115;--card:#171a21;--line:#262b36;--txt:#e6e9ef;--mut:#8a93a6;--acc:#ff5a3c;--acc2:#ffb703;--ok:#2ecc71;--lat:#3fa7ff;--sub:#b388ff}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+  header{padding:38px 20px 18px;text-align:center;background:radial-gradient(1000px 300px at 50% -60px,#ff5a3c33,transparent)}
+  h1{margin:0 0 4px;font-size:34px;letter-spacing:-.5px}
+  h1 span{background:linear-gradient(90deg,#c60b1e 0 33%,#ffc400 33% 66%,#c60b1e 66%);-webkit-background-clip:text;color:transparent}
+  header p{margin:0;color:var(--mut)}
+  form{max-width:760px;margin:22px auto 0;display:flex;gap:8px}
+  input[type=search]{flex:1;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:16px;outline:none}
+  input[type=search]:focus{border-color:var(--acc)}
+  button{cursor:pointer;border:0;border-radius:12px;padding:0 22px;background:var(--acc);color:#fff;font-weight:600;font-size:15px}
+  button:disabled{opacity:.6;cursor:wait}
+  .opts{max-width:760px;margin:12px auto 0;display:flex;flex-wrap:wrap;gap:14px;justify-content:center;color:var(--mut);font-size:13px}
+  .opts label{display:flex;align-items:center;gap:5px;cursor:pointer}
+  main{max-width:1100px;margin:0 auto;padding:10px 16px 60px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer;font-size:13px;user-select:none}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .bar select{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-left:auto}
+  #status{color:var(--mut);font-size:13px;margin:6px 0}
+  #status .err{color:#ff8a80}
+  .row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+  .row:hover{border-color:#3a4150}
+  .name{font-weight:600;word-break:break-word}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--mut);font-size:12.5px;margin-top:5px;align-items:center}
+  .tag{padding:1px 8px;border-radius:6px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+  .t-castellano{background:#c60b1e33;color:#ff6b6b}
+  .t-latino{background:#3fa7ff26;color:var(--lat)}
+  .t-español{background:#ffc40026;color:var(--acc2)}
+  .t-subtitulado{background:#b388ff26;color:var(--sub)}
+  .t-desconocido{background:#ffffff14;color:var(--mut)}
+  .q{background:#ffffff14;color:var(--txt)}
+  .se{color:var(--ok);font-weight:600}.le{color:#ff8a80}
+  .acts{display:flex;gap:6px}
+  .acts a,.acts button{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 12px;border-radius:9px;font-size:13px;text-decoration:none;font-weight:600}
+  .mag{background:var(--acc);color:#fff}
+  .cp,.info{background:#ffffff12;color:var(--txt)}
+  .empty{text-align:center;color:var(--mut);padding:50px 0}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--mut);border-top-color:transparent;border-radius:50%;animation:s 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+  @media(max-width:640px){.row{grid-template-columns:1fr}.acts{justify-content:flex-start}}
+  /* --- Raspberry / qBittorrent --- */
+  .top{position:absolute;top:14px;right:16px;display:flex;gap:8px}
+  .top button{height:38px;padding:0 14px;background:var(--card);border:1px solid var(--line);color:var(--txt);font-weight:600;position:relative}
+  .top button:hover{border-color:var(--acc)}
+  .badge{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;min-width:18px}
+  .send{background:var(--ok)!important;color:#08210f!important}
+  .send.done{background:#ffffff12!important;color:var(--ok)!important}
+  .mag.sec{background:#ffffff12;color:var(--txt)}
+  .dest{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
+  .dest select{margin-left:0}
+  .overlay{position:fixed;inset:0;background:#000a;display:none;z-index:20}
+  .overlay.on{display:block}
+  .modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:90vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;z-index:21;display:none}
+  .modal.on{display:block}
+  .modal h2{margin:0 0 4px;font-size:20px}
+  .modal h3{margin:20px 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .modal label.f{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 3px}
+  .modal input[type=text],.modal input[type=password],.modal input[type=url],.modal select{width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:14px}
+  .modal .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .modal .btns{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+  .modal .btns button{height:36px;font-size:13px}
+  .ghost{background:#ffffff12!important;color:var(--txt)!important}
+  .hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+  .res{font-size:13px}.res.ok{color:var(--ok)}.res.bad{color:#ff8a80}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--card);border-left:1px solid var(--line);z-index:21;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column}
+  .drawer.on{transform:none}
+  .drawer header{padding:18px 18px 10px;text-align:left;background:none;display:flex;align-items:center;gap:10px}
+  .drawer header h2{margin:0;font-size:19px;flex:1}
+  .drawer .body{overflow:auto;padding:0 14px 20px;flex:1}
+  .dl{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;background:var(--bg)}
+  .dl .n{font-weight:600;font-size:13.5px;word-break:break-word}
+  .prog{height:6px;border-radius:9px;background:#ffffff14;margin:8px 0 6px;overflow:hidden}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:9px}
+  .prog.full i{background:var(--ok)}
+  .dl .m{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut);align-items:center}
+  .dl .m .sp{flex:1}
+  .dl .m button{height:26px;padding:0 9px;font-size:12px;border-radius:7px;background:#ffffff12;color:var(--txt)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:#222833;border:1px solid var(--line);padding:11px 18px;border-radius:12px;z-index:30;transition:transform .25s;max-width:90vw;font-size:14px}
+  .toast.on{transform:translateX(-50%)}
+  .toast.bad{border-color:#ff8a80}
+</style>
+</head>
+<body>
+<header style="position:relative">
+  <div class="top">
+    <button id="btnDl" title="Descargas en la Raspberry">⬇ Descargas <span class="badge" id="dlBadge" hidden>0</span></button>
+    <button id="btnCfg" title="Ajustes">⚙</button>
+  </div>
+  <h1>🔎 BuscaTorrent <span>ES</span></h1>
+  <p>Metabuscador de torrents en castellano, latino y subtitulados</p>
+  <form id="f">
+    <input id="q" type="search" placeholder="Película, serie, libro, juego…" autofocus autocomplete="off">
+    <button id="go">Buscar</button>
+  </form>
+  <div class="opts">
+    <label><input type="checkbox" name="src" value="tpb" checked> The Pirate Bay</label>
+    <label><input type="checkbox" name="src" value="knaben" checked> Knaben</label>
+    <label><input type="checkbox" name="src" value="tcsv" checked> Torrents-CSV</label>
+    <label><input type="checkbox" name="src" value="nyaa"> Nyaa (anime)</label>
+    <label title="Si lo desmarcas, muestra también resultados sin indicación de idioma"><input type="checkbox" id="strict" checked> Solo en español</label>
+  </div>
+</header>
+
+<main>
+  <div class="bar" id="bar" hidden>
+    <span class="chip on" data-lang="">Todos</span>
+    <span class="chip" data-lang="castellano">🇪🇸 Castellano</span>
+    <span class="chip" data-lang="latino">🌎 Latino</span>
+    <span class="chip" data-lang="español">Español</span>
+    <span class="chip" data-lang="subtitulado">Subtitulado</span>
+    <span style="width:10px"></span>
+    <span class="chip on" data-q="">Toda calidad</span>
+    <span class="chip" data-q="4K">4K</span>
+    <span class="chip" data-q="1080p">1080p</span>
+    <span class="chip" data-q="720p">720p</span>
+    <span class="dest" style="margin-left:auto">📺 Destino <select id="cat"><option value="auto">Auto (película/serie)</option></select></span>
+    <select id="sort" style="margin-left:0">
+      <option value="seeders">Más seeders</option>
+      <option value="added">Más recientes</option>
+      <option value="size">Más grandes</option>
+      <option value="sizeAsc">Más pequeños</option>
+      <option value="name">Nombre A-Z</option>
+    </select>
+  </div>
+  <div id="status"></div>
+  <div id="list"><div class="empty">Escribe algo y pulsa <b>Buscar</b>. Ejemplo: <i>el señor de los anillos 1080p</i></div></div>
+</main>
+<footer>Esta app solo indexa enlaces públicos de otros sitios. Úsala para contenido libre o del que tengas derechos.</footer>
+
+<div class="overlay" id="ov"></div>
+
+<!-- Ajustes -->
+<div class="modal" id="cfg">
+  <h2>⚙ Ajustes de la Raspberry Pi</h2>
+  <p class="hint">Se guardan solo en este ordenador (<code>~/.config/buscatorrent-es/</code>).</p>
+
+  <h3>🧲 qBittorrent</h3>
+  <label class="f">Dirección de la WebUI</label>
+  <input id="c_qurl" type="url" placeholder="http://raspberrypi.local:8080">
+  <div class="grid">
+    <div><label class="f">Usuario</label><input id="c_quser" type="text" autocomplete="off"></div>
+    <div><label class="f">Contraseña</label><input id="c_qpass" type="password" autocomplete="new-password"></div>
+  </div>
+  <label class="f">Carpeta/categoría por defecto</label>
+  <select id="c_qcat"><option value="auto">Auto (detecta película o serie)</option></select>
+  <p class="hint">Si usas el contenedor de linuxserver, la contraseña inicial sale en los logs del contenedor (Portainer → qbittorrent → Logs).</p>
+  <div class="btns"><button id="t_q">Probar conexión</button><span class="res" id="r_q"></span></div>
+
+  <h3>📺 Jellyfin <span class="hint" style="margin:0">(opcional)</span></h3>
+  <label class="f">Dirección</label>
+  <input id="c_jurl" type="url" placeholder="http://raspberrypi.local:8096">
+  <label class="f">Clave API</label>
+  <input id="c_jkey" type="password" autocomplete="off">
+  <p class="hint">Créala en Jellyfin → Panel de control → Claves API → “+”.</p>
+  <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:10px"><input type="checkbox" id="c_jauto"> Reescanear la biblioteca automáticamente cuando termine una descarga</label>
+  <div class="btns"><button id="t_j">Probar conexión</button><span class="res" id="r_j"></span></div>
+
+  <div class="btns" style="margin-top:22px;justify-content:flex-end">
+    <button class="ghost" id="cfgClose">Cerrar</button>
+    <button id="cfgSave">Guardar</button>
+  </div>
+</div>
+
+<!-- Descargas -->
+<aside class="drawer" id="drw">
+  <header>
+    <h2>⬇ Descargas en la Pi</h2>
+    <button class="ghost" id="jScan" title="Pedir a Jellyfin que busque contenido nuevo" style="height:32px;font-size:12px">📺 Reescanear</button>
+    <button class="ghost" id="drwClose" style="height:32px">✕</button>
+  </header>
+  <div class="body" id="dlList"></div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let data = [], fLang = "", fQ = "";
+
+const fmtSize = b => { if(!b) return "?"; const u=["B","KB","MB","GB","TB"]; let i=0; while(b>=1024&&i<4){b/=1024;i++} return b.toFixed(i>2?2:0)+" "+u[i]; };
+const fmtDate = t => t ? new Date(t*1000).toLocaleDateString("es-ES",{year:"numeric",month:"short",day:"numeric"}) : "";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function render(){
+  let r = data.filter(x => (!fLang || x.lang===fLang) && (!fQ || x.quality===fQ));
+  const s = $("#sort").value;
+  const cmp = {seeders:(a,b)=>b.seeders-a.seeders, added:(a,b)=>b.added-a.added, size:(a,b)=>b.size-a.size,
+               sizeAsc:(a,b)=>a.size-b.size, name:(a,b)=>a.name.localeCompare(b.name)}[s];
+  r.sort(cmp);
+  $("#list").innerHTML = r.length ? r.slice(0,300).map((x,i) => `
+    <div class="row">
+      <div>
+        <div class="name">${esc(x.name)}</div>
+        <div class="meta">
+          <span class="tag t-${x.lang}">${x.lang}</span>
+          ${x.quality ? `<span class="tag q">${x.quality}</span>` : ""}
+          <span>💾 ${fmtSize(x.size)}</span>
+          <span class="se">▲ ${x.seeders}</span><span class="le">▼ ${x.leechers}</span>
+          ${x.added ? `<span>📅 ${fmtDate(x.added)}</span>` : ""}
+          ${x.category ? `<span>${esc(x.category)}</span>` : ""}
+          <span>· ${esc(x.source)}</span>
+        </div>
+      </div>
+      <div class="acts">
+        <button class="send" data-i="${data.indexOf(x)}" title="Descargar en la Raspberry Pi (qBittorrent)">📺 A la Pi</button>
+        <a class="mag sec" href="${esc(x.magnet)}" title="Abrir en este ordenador">🧲</a>
+        <button class="cp" data-i="${data.indexOf(x)}" title="Copiar enlace magnet">📋</button>
+        ${x.url ? `<a class="info" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="Ver ficha">↗</a>` : ""}
+      </div>
+    </div>`).join("") : `<div class="empty">Sin resultados con estos filtros.</div>`;
+}
+
+async function doSearch(e){
+  e && e.preventDefault();
+  const q = $("#q").value.trim(); if(!q) return;
+  const srcs = [...document.querySelectorAll("input[name=src]:checked")].map(x=>x.value);
+  if(!srcs.length){ $("#status").textContent = "Selecciona al menos una fuente."; return; }
+  history.replaceState(null, "", "?q="+encodeURIComponent(q));
+  $("#go").disabled = true;
+  $("#status").innerHTML = `<span class="spin"></span>Buscando “${esc(q)}” en ${srcs.length} fuentes…`;
+  const t0 = performance.now();
+  try{
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&sources=${srcs.join(",")}&strict=${$("#strict").checked?1:0}`);
+    const j = await res.json();
+    data = j.results || [];
+    const errs = Object.entries(j.errors||{});
+    $("#status").innerHTML = `${data.length} resultados en ${((performance.now()-t0)/1000).toFixed(1)} s` +
+      (errs.length ? ` · <span class="err" title="${esc(errs.map(e=>e.join(": ")).join("\n"))}">⚠ fallaron: ${errs.map(e=>e[0]).join(", ")}</span>` : "");
+    $("#bar").hidden = !data.length;
+    render();
+  }catch(err){
+    $("#status").innerHTML = `<span class="err">Error: ${esc(err.message)}</span>`;
+  }finally{ $("#go").disabled = false; }
+}
+
+$("#f").addEventListener("submit", doSearch);
+$("#sort").addEventListener("change", render);
+$("#bar").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if(!c) return;
+  const key = "lang" in c.dataset ? "lang" : "q";
+  document.querySelectorAll(`.chip[data-${key}]`).forEach(x => x.classList.toggle("on", x===c));
+  if(key==="lang") fLang = c.dataset.lang; else fQ = c.dataset.q;
+  render();
+});
+$("#list").addEventListener("click", async e => {
+  const b = e.target.closest(".cp"); if(!b) return;
+  await navigator.clipboard.writeText(data[+b.dataset.i].magnet);
+  b.textContent = "✅"; setTimeout(()=>b.textContent="📋", 1200);
+});
+
+const init = new URLSearchParams(location.search).get("q");
+if(init){ $("#q").value = init; doSearch(); }
+
+/* ================= Raspberry Pi: qBittorrent + Jellyfin ================= */
+let cfg = {}, cats = [], sent = new Set(), dlTimer = null;
+
+async function api(path, body){
+  const r = await fetch(path, body === undefined ? {headers:{"X-BT":"1"}} :
+    {method:"POST", headers:{"X-BT":"1","Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({error:"respuesta inválida"}));
+  if(!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+function toast(msg, bad){
+  const t = $("#toast"); t.textContent = msg; t.classList.toggle("bad", !!bad); t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("on"), bad ? 5000 : 2600);
+}
+const configured = () => cfg.has_qbit_pass || cfg.qbit_ok;
+
+function fillCats(){
+  const opts = `<option value="auto">Auto (película/serie)</option><option value="">Sin categoría</option>` +
+    cats.map(c => `<option value="${esc(c.name)}">${esc(c.name)}${c.savePath?` — ${esc(c.savePath)}`:""}</option>`).join("");
+  for(const id of ["#cat","#c_qcat"]){ const s=$(id), v=s.value; s.innerHTML = opts; s.value = v || cfg.default_category || "auto"; }
+  $("#cat").value = cfg.default_category || "auto";
+}
+async function loadCats(){ try{ cats = await api("/api/qbit/categories"); cfg.qbit_ok = true; fillCats(); }catch(e){} }
+
+async function loadCfg(){
+  cfg = await api("/api/config");
+  await loadCats();  // también funciona si la Pi no pide contraseña en la LAN
+}
+
+/* --- enviar a la Pi --- */
+$("#list").addEventListener("click", async e => {
+  const b = e.target.closest(".send"); if(!b) return;
+  if(!configured()){ openCfg(); toast("Primero configura qBittorrent de la Raspberry 👇"); return; }
+  const x = data[+b.dataset.i];
+  b.disabled = true; b.textContent = "⏳";
+  try{
+    const r = await api("/api/qbit/add", {magnet:x.magnet, name:x.name, category:$("#cat").value});
+    sent.add(x.hash); b.classList.add("done"); b.textContent = "✓ En la Pi";
+    toast(`📺 Descargando en la Pi${r.category ? " → "+r.category : ""}`);
+    refreshDl();
+  }catch(err){ b.textContent = "📺 A la Pi"; toast(err.message, true); }
+  finally{ b.disabled = false; }
+});
+// marcar los que ya están enviados al re-renderizar
+const _render = render;
+render = function(){ _render(); document.querySelectorAll(".send").forEach(b => {
+  if(sent.has(data[+b.dataset.i].hash)){ b.classList.add("done"); b.textContent = "✓ En la Pi"; } }); };
+
+/* --- ajustes --- */
+function show(el, on){ $(el).classList.toggle("on", on); $("#ov").classList.toggle("on", on || $("#drw").classList.contains("on") && el!=="#drw"); }
+function openCfg(){
+  $("#c_qurl").value = cfg.qbit_url||""; $("#c_quser").value = cfg.qbit_user||"";
+  $("#c_qpass").value = ""; $("#c_qpass").placeholder = cfg.has_qbit_pass ? "•••••• (guardada)" : "";
+  $("#c_jurl").value = cfg.jellyfin_url||""; $("#c_jkey").value = "";
+  $("#c_jkey").placeholder = cfg.has_jellyfin_key ? "•••••• (guardada)" : "";
+  $("#c_jauto").checked = !!cfg.jellyfin_autoscan; $("#c_qcat").value = cfg.default_category || "auto";
+  $("#r_q").textContent = $("#r_j").textContent = "";
+  show("#cfg", true);
+}
+const formCfg = () => ({qbit_url:$("#c_qurl").value, qbit_user:$("#c_quser").value, qbit_pass:$("#c_qpass").value,
+  default_category:$("#c_qcat").value, jellyfin_url:$("#c_jurl").value, jellyfin_key:$("#c_jkey").value,
+  jellyfin_autoscan:$("#c_jauto").checked});
+async function saveCfg(){ cfg = {...cfg, ...(await api("/api/config", formCfg()))}; }
+
+$("#btnCfg").onclick = openCfg;
+$("#cfgClose").onclick = () => show("#cfg", false);
+$("#ov").onclick = () => { show("#cfg", false); closeDl(); };
+$("#cfgSave").onclick = async () => {
+  try{ await saveCfg(); show("#cfg", false); toast("✓ Ajustes guardados"); loadCats(); refreshDl(); }
+  catch(e){ toast(e.message, true); }
+};
+$("#t_q").onclick = async () => {
+  const r = $("#r_q"); r.className = "res"; r.textContent = "Conectando…";
+  try{ await saveCfg(); const i = await api("/api/qbit/test", {}); cfg.qbit_ok = true; cats = i.categories; fillCats();
+       r.className = "res ok"; r.textContent = `✓ qBittorrent ${i.version} · ${cats.length} categorías`; }
+  catch(e){ r.className = "res bad"; r.textContent = "✗ " + e.message; }
+};
+$("#t_j").onclick = async () => {
+  const r = $("#r_j"); r.className = "res"; r.textContent = "Conectando…";
+  try{ await saveCfg(); const i = await api("/api/jellyfin/test", {});
+       r.className = "res ok"; r.textContent = `✓ Jellyfin “${i.server}” ${i.version}`; }
+  catch(e){ r.className = "res bad"; r.textContent = "✗ " + e.message; }
+};
+
+/* --- panel de descargas --- */
+const fmtSpeed = b => b ? fmtSize(b)+"/s" : "—";
+const fmtEta = s => { if(!s || s>=8640000) return "∞"; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h ? `${h} h ${m} min` : m ? `${m} min` : `${s} s`; };
+const ST = {downloading:"Descargando", stalledDL:"Esperando pares", metaDL:"Obteniendo metadatos", forcedDL:"Descargando",
+  queuedDL:"En cola", pausedDL:"Pausado", stoppedDL:"Pausado", checkingDL:"Comprobando", uploading:"Compartiendo",
+  stalledUP:"Completado", pausedUP:"Completado", stoppedUP:"Completado", queuedUP:"Completado", forcedUP:"Compartiendo",
+  checkingUP:"Comprobando", error:"Error", missingFiles:"Faltan archivos", moving:"Moviendo"};
+
+async function refreshDl(){
+  if(!configured()) return;
+  let list;
+  try{ list = await api("/api/qbit/torrents"); }
+  catch(e){ if($("#drw").classList.contains("on")) $("#dlList").innerHTML = `<div class="empty">⚠ ${esc(e.message)}</div>`; return; }
+  list.forEach(t => sent.add(t.hash));
+  const active = list.filter(t => t.progress < 1).length;
+  $("#dlBadge").hidden = !active; $("#dlBadge").textContent = active;
+  if(!$("#drw").classList.contains("on")) return;
+  $("#dlList").innerHTML = list.length ? list.map(t => {
+    const p = (t.progress*100), paused = /^(paused|stopped)/.test(t.state);
+    return `<div class="dl">
+      <div class="n">${esc(t.name)}</div>
+      <div class="prog ${p>=100?"full":""}"><i style="width:${p.toFixed(1)}%"></i></div>
+      <div class="m">
+        <b style="color:var(--txt)">${p.toFixed(1)}%</b>
+        <span>${ST[t.state]||t.state}</span>
+        ${p<100 && !paused ? `<span>▼ ${fmtSpeed(t.dlspeed)}</span><span>⏱ ${fmtEta(t.eta)}</span>` : ""}
+        <span>${fmtSize(t.size)}</span>
+        ${t.category ? `<span>📁 ${esc(t.category)}</span>` : ""}
+        <span class="sp"></span>
+        ${p<100 ? `<button data-h="${t.hash}" data-a="${paused?"resume":"pause"}">${paused?"▶":"⏸"}</button>` : ""}
+        <button data-h="${t.hash}" data-a="delete" title="Quitar de qBittorrent (los archivos se quedan)">🗑</button>
+      </div></div>`; }).join("") :
+    `<div class="empty">Aún no has enviado nada a la Pi.<br>Busca algo y pulsa <b>📺 A la Pi</b>.</div>`;
+}
+function openDl(){
+  if(!configured()){ openCfg(); toast("Primero configura qBittorrent de la Raspberry 👇"); return; }
+  $("#drw").classList.add("on"); $("#ov").classList.add("on");
+  $("#dlList").innerHTML = `<div class="empty"><span class="spin"></span>Cargando…</div>`;
+  refreshDl(); clearInterval(dlTimer); dlTimer = setInterval(refreshDl, 2500);
+}
+function closeDl(){ $("#drw").classList.remove("on"); if(!$("#cfg").classList.contains("on")) $("#ov").classList.remove("on");
+  clearInterval(dlTimer); dlTimer = setInterval(refreshDl, 20000); }
+$("#btnDl").onclick = openDl;
+$("#drwClose").onclick = closeDl;
+$("#dlList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-a]"); if(!b) return;
+  const a = b.dataset.a;
+  if(a==="delete" && !confirm("¿Quitar esta descarga de qBittorrent?\n(Los archivos ya descargados NO se borran)")) return;
+  try{ await api("/api/qbit/action", {hash:b.dataset.h, action:a}); refreshDl(); }catch(err){ toast(err.message, true); }
+});
+$("#jScan").onclick = async () => {
+  try{ await api("/api/jellyfin/scan", {}); toast("📺 Jellyfin está reescaneando la biblioteca"); }
+  catch(e){ toast(e.message.includes("no configurado")||e.message.includes("Clave") ? "Configura la clave API de Jellyfin en ⚙" : e.message, true); }
+};
+document.addEventListener("keydown", e => { if(e.key==="Escape"){ show("#cfg", false); closeDl(); } });
+
+loadCfg().then(() => { refreshDl(); dlTimer = setInterval(refreshDl, 20000); });
+</script>
+</body>
+</html>
